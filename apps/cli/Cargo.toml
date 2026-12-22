@@ -1,0 +1,35 @@
+[package]
+name = "rustdroid-cli"
+version.workspace = true
+edition.workspace = true
+rust-version.workspace = true
+license.workspace = true
+description = "Command-line interface for RustDroid"
+publish = false
+
+[[bin]]
+name = "rustdroid"
+path = "src/main.rs"
+
+[lints]
+workspace = true
+
+[dependencies]
+anyhow.workspace = true
+async-trait.workspace = true
+clap.workspace = true
+rustdroid-android.workspace = true
+rustdroid-core.workspace = true
+rustdroid-device.workspace = true
+rustdroid-hypervisor.workspace = true
+rustdroid-qemu = { path = "../../crates/rustdroid-qemu" }
+tokio.workspace = true
+rustdroid-storage.workspace = true
+rustdroid-vm.workspace = true
+serde_json.workspace = true
+thiserror.workspace = true
+
+[dev-dependencies]
+rustdroid-platform.workspace = true
+tempfile.workspace = true
+zip.workspace = true

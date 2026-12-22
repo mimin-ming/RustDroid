@@ -1,0 +1,30 @@
+[package]
+name = "rustdroid-qemu"
+version.workspace = true
+edition.workspace = true
+rust-version.workspace = true
+license.workspace = true
+description = "QEMU discovery, QMP control, and process supervision for RustDroid"
+publish = false
+
+[[bin]]
+name = "rustdroid-fake-qemu"
+path = "tests/support/fake_qemu.rs"
+
+[lints]
+workspace = true
+
+[dependencies]
+async-trait.workspace = true
+rustdroid-core.workspace = true
+rustdroid-hypervisor.workspace = true
+rustdroid-platform.workspace = true
+rustdroid-vm.workspace = true
+serde.workspace = true
+serde_json.workspace = true
+tempfile.workspace = true
+tracing.workspace = true
+thiserror.workspace = true
+tokio.workspace = true
+
+[dev-dependencies]

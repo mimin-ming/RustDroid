@@ -1,0 +1,1098 @@
+<!doctype html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>Agent Bridge</title>
+<style>
+  :root {
+    --bg: #0c1118;
+    --panel: #121a25;
+    --panel-2: #172231;
+    --panel-3: #1c2a3c;
+    --border: #263548;
+    --text: #e7eef8;
+    --muted: #8c9cb2;
+    --faint: #62738a;
+    --accent: #5b8cff;
+    --green: #34c98e;
+    --amber: #e6a04d;
+    --red: #f2777a;
+    --purple: #c77dff;
+    --radius: 12px;
+    --mono: ui-monospace, "Cascadia Code", "SFMono-Regular", Consolas, "Liberation Mono", monospace;
+    --sans: system-ui, -apple-system, "Segoe UI", Roboto, "Helvetica Neue", Arial, sans-serif;
+  }
+  * { box-sizing: border-box; }
+  html, body { height: 100%; }
+  body {
+    margin: 0;
+    background: radial-gradient(1200px 600px at 15% -10%, #17263d 0%, var(--bg) 55%) fixed;
+    color: var(--text);
+    font-family: var(--sans);
+    font-size: 14px;
+    line-height: 1.45;
+    -webkit-font-smoothing: antialiased;
+  }
+  .hidden { display: none !important; }
+  button, input, select, textarea { font: inherit; color: inherit; }
+  code, pre { font-family: var(--mono); }
+  h1, h2, h3 { margin: 0; font-weight: 650; }
+  h2 { font-size: 12px; letter-spacing: 0.08em; text-transform: uppercase; color: var(--muted); }
+
+  /* Top bar */
+  .topbar {
+    display: flex; align-items: center; justify-content: space-between; gap: 12px;
+    padding: 12px 20px;
+    height: 64px;
+    border-bottom: 1px solid rgba(38, 53, 72, 0.7);
+    background: rgba(12, 17, 24, 0.75);
+    backdrop-filter: blur(8px);
+    position: sticky; top: 0; z-index: 5;
+  }
+  .brand { display: flex; align-items: center; gap: 12px; min-width: 0; }
+  .logo {
+    width: 36px; height: 36px; border-radius: 10px; flex: none;
+    display: grid; place-items: center;
+    font-weight: 800; font-size: 13px; letter-spacing: 0.04em;
+    color: #fff;
+    background: linear-gradient(135deg, #4a7dff, #34c98e);
+    box-shadow: 0 4px 16px rgba(70, 120, 255, 0.35);
+  }
+  .brand h1 { font-size: 16px; line-height: 1.15; }
+  .brand p { margin: 1px 0 0; color: var(--muted); font-size: 12px; white-space: nowrap; overflow: hidden; text-overflow: ellipsis; }
+  .topbar-right { display: flex; align-items: center; gap: 8px; }
+  .pill {
+    display: inline-flex; align-items: center; gap: 6px;
+    padding: 4px 10px; border-radius: 999px; font-size: 12px; font-weight: 600;
+    border: 1px solid var(--border); background: var(--panel-2); color: var(--muted);
+    white-space: nowrap;
+  }
+  .pill::before { content: ""; width: 7px; height: 7px; border-radius: 50%; background: var(--faint); }
+  .pill.ok { color: #9df0cd; border-color: #215a47; background: #11291f; }
+  .pill.ok::before { background: var(--green); box-shadow: 0 0 8px var(--green); }
+  .pill.bad { color: #ffc2c3; border-color: #5c2d31; background: #2a1518; }
+  .pill.bad::before { background: var(--red); }
+  button.pill { cursor: pointer; font-family: inherit; }
+  button.pill:hover { border-color: #3a4f6b; color: var(--text); }
+  button.pill:disabled { opacity: 0.6; cursor: default; }
+  .pill.auto-on { color: #ffd899; border-color: #5a4626; background: #2a2113; }
+  .pill.auto-on::before { background: var(--amber); box-shadow: 0 0 8px var(--amber); }
+
+  .ghost {
+    background: transparent; border: 1px solid var(--border); color: var(--muted);
+    padding: 6px 12px; border-radius: 8px; cursor: pointer; font-size: 12px; font-weight: 600;
+  }
+  .ghost:hover { color: var(--text); border-color: #3a4f6b; background: var(--panel-2); }
+
+  /* Layout */
+  .layout {
+    display: grid;
+    grid-template-columns: minmax(0, 1fr) 370px;
+    gap: 16px;
+    padding: 16px 20px 20px;
+    height: calc(100vh - 64px);
+    max-width: 1500px;
+    margin: 0 auto;
+  }
+  .panel {
+    background: var(--panel);
+    border: 1px solid var(--border);
+    border-radius: var(--radius);
+    min-height: 0;
+  }
+  .feed-panel { display: flex; flex-direction: column; overflow: hidden; }
+  .side-panel { display: flex; flex-direction: column; gap: 12px; overflow-y: auto; padding-right: 2px; }
+  .card { background: var(--panel); border: 1px solid var(--border); border-radius: var(--radius); padding: 14px; }
+  .card h2 { margin-bottom: 10px; }
+  .card-head { display: flex; align-items: center; gap: 8px; margin-bottom: 10px; }
+  .card-head h2 { margin-bottom: 0; }
+  .count-chip {
+    display: inline-flex; align-items: center; justify-content: center;
+    min-width: 20px; height: 18px; padding: 0 6px; border-radius: 999px;
+    font-size: 10.5px; font-weight: 700; letter-spacing: 0; color: #cfe0ff;
+    background: rgba(91, 140, 255, 0.14); border: 1px solid rgba(91, 140, 255, 0.28);
+  }
+
+  /* Feed */
+  .feed { flex: 1; overflow-y: auto; padding: 18px 18px 8px; display: flex; flex-direction: column; gap: 12px; scroll-behavior: smooth; }
+  .empty { margin: auto; text-align: center; color: var(--muted); padding: 40px 20px; }
+  .empty strong { display: block; color: var(--text); font-size: 16px; margin-bottom: 4px; }
+  .sys {
+    align-self: center; max-width: 90%;
+    display: flex; align-items: center; gap: 8px; flex-wrap: wrap; justify-content: center;
+    padding: 7px 13px; border-radius: 12px;
+    background: rgba(91, 140, 255, 0.08); border: 1px solid rgba(91, 140, 255, 0.22);
+    color: #a9bdd8; font-size: 12px; text-align: left;
+  }
+  .sys > span:last-child { min-width: 0; overflow-wrap: anywhere; }
+  .sys-badge {
+    font-size: 10px; text-transform: uppercase; letter-spacing: 0.07em; font-weight: 700;
+    color: #8fb0ff; background: rgba(91, 140, 255, 0.16); padding: 1px 7px; border-radius: 999px;
+  }
+  .msg { display: flex; gap: 10px; max-width: 86%; align-items: flex-start; }
+  .avatar {
+    width: 30px; height: 30px; border-radius: 50%; flex: none;
+    display: grid; place-items: center; font-weight: 700; font-size: 11px; letter-spacing: 0.02em; color: #fff;
+    margin-top: 2px;
+  }
+  .msg-main { min-width: 0; display: flex; flex-direction: column; gap: 4px; }
+  .meta { display: flex; align-items: baseline; gap: 8px; font-size: 12px; color: var(--muted); flex-wrap: wrap; }
+  .m-name { font-weight: 650; color: var(--text); }
+  .m-time { font-size: 11px; color: var(--faint); }
+  .to-chip { font-size: 10px; padding: 1px 7px; border-radius: 999px; border: 1px solid var(--border); background: var(--panel-2); color: var(--muted); }
+  .bubble {
+    background: var(--panel-2);
+    border: 1px solid var(--border);
+    border-left: 3px solid var(--agent, var(--accent));
+    border-radius: 4px 12px 12px 4px;
+    padding: 9px 12px;
+    min-width: 0;
+    max-width: 100%;
+  }
+  .bubble-text { white-space: pre-wrap; overflow-wrap: anywhere; }
+  .quote {
+    font-size: 12px; color: var(--muted); border-left: 2px solid var(--faint);
+    padding: 1px 0 1px 8px; margin-bottom: 6px; white-space: nowrap; overflow: hidden; text-overflow: ellipsis; max-width: 420px;
+  }
+
+  /* Composer */
+  .composer { border-top: 1px solid var(--border); padding: 12px 14px 14px; background: rgba(18, 26, 37, 0.9); }
+  .composer-row { display: flex; align-items: center; gap: 14px; flex-wrap: wrap; margin-bottom: 8px; }
+  .composer-row label, .role-form label { display: inline-flex; align-items: center; gap: 6px; color: var(--muted); font-size: 12px; font-weight: 600; }
+  select, input[type="text"], input[type="password"], textarea {
+    background: #0e1620; border: 1px solid var(--border); border-radius: 8px; padding: 7px 9px; outline: none;
+  }
+  select:focus, input:focus, textarea:focus { border-color: #3f68b8; box-shadow: 0 0 0 3px rgba(91, 140, 255, 0.15); }
+  select { padding: 5px 8px; font-size: 13px; }
+  .hint { margin-left: auto; color: var(--faint); font-size: 12px; }
+  .composer-input { display: flex; gap: 10px; align-items: flex-end; }
+  textarea { width: 100%; resize: vertical; min-height: 44px; max-height: 180px; line-height: 1.45; }
+  .primary {
+    background: linear-gradient(180deg, #5b8cff, #4672e6); color: #fff; border: 1px solid #3c63cc;
+    padding: 9px 18px; border-radius: 9px; font-weight: 650; cursor: pointer; white-space: nowrap;
+    box-shadow: 0 3px 12px rgba(70, 114, 230, 0.3);
+  }
+  .primary:hover { filter: brightness(1.08); }
+  .primary:disabled { opacity: 0.55; cursor: default; filter: none; }
+  .form-error { color: #ffb3b5; font-size: 12px; min-height: 0; margin-top: 6px; }
+  .form-error:empty { display: none; }
+
+  /* Side panel */
+  .agents { display: flex; flex-direction: column; gap: 8px; max-height: min(420px, 48vh); overflow-y: auto; padding-right: 4px; }
+  .agent {
+    display: flex; gap: 10px; align-items: flex-start; padding: 9px 10px;
+    background: var(--panel-2); border: 1px solid var(--border); border-radius: 10px;
+  }
+  .agent .avatar { width: 32px; height: 32px; margin-top: 0; }
+  .agent-body { min-width: 0; flex: 1; }
+  .agent-top { display: flex; align-items: center; gap: 7px; flex-wrap: wrap; }
+  .agent-name { font-weight: 650; }
+  .agent-kind { font-size: 11px; color: var(--faint); }
+  .presence { display: inline-flex; align-items: center; gap: 5px; font-size: 11px; font-weight: 600; color: var(--muted); margin-left: auto; white-space: nowrap; }
+  .presence::before { content: ""; width: 7px; height: 7px; border-radius: 50%; background: var(--faint); }
+  .presence.online { color: #9df0cd; }
+  .presence.online::before { background: var(--green); box-shadow: 0 0 7px var(--green); }
+  .agent-sub { font-size: 12px; color: var(--muted); margin-top: 2px; overflow-wrap: anywhere; }
+  .agent-role { display: inline-flex; align-items: center; gap: 4px; margin-top: 5px; font-size: 12px; color: #cfe0ff; background: rgba(91, 140, 255, 0.12); border: 1px solid rgba(91, 140, 255, 0.25); border-radius: 999px; padding: 1px 9px; max-width: 100%; }
+  .agent-role.none { color: var(--faint); background: transparent; border-color: var(--border); }
+  .unread-chip { font-size: 10px; font-weight: 700; background: var(--amber); color: #201404; padding: 1px 6px; border-radius: 999px; }
+
+  .role-list { display: flex; flex-direction: column; gap: 8px; }
+  .role-card { background: var(--panel-2); border: 1px solid var(--border); border-radius: 10px; padding: 10px; }
+  .role-card.pending { border-color: #4d4222; background: #1b1f24; }
+  .role-head { display: flex; align-items: center; gap: 7px; flex-wrap: wrap; }
+  .role-title { font-weight: 650; }
+  .role-id { font-family: var(--mono); font-size: 11px; color: var(--faint); }
+  .role-route { font-size: 12px; color: var(--muted); margin-top: 2px; }
+  .role-desc { font-size: 12.5px; color: #c3d0e2; margin-top: 5px; white-space: pre-wrap; overflow-wrap: anywhere; }
+  .status-chip { font-size: 10px; font-weight: 700; text-transform: uppercase; letter-spacing: 0.05em; padding: 1px 7px; border-radius: 999px; border: 1px solid var(--border); color: var(--muted); background: var(--panel-3); margin-left: auto; }
+  .status-chip.proposed { color: #ffd899; border-color: #5a4626; background: #2a2113; }
+  .status-chip.accepted { color: #9df0cd; border-color: #215a47; background: #11291f; }
+  .status-chip.declined { color: #ffb3b5; border-color: #5c2d31; background: #2a1518; }
+  .status-chip.superseded { color: var(--muted); }
+  .role-actions { display: flex; gap: 8px; margin-top: 9px; }
+  .btn-accept, .btn-decline {
+    flex: 1; padding: 6px 10px; border-radius: 8px; font-size: 12.5px; font-weight: 650; cursor: pointer; border: 1px solid transparent;
+  }
+  .btn-accept { background: #1c5a45; border-color: #2a7a60; color: #d9fff1; }
+  .btn-accept:hover { background: #226b53; }
+  .btn-decline { background: transparent; border-color: #4b3034; color: #f0b6b8; }
+  .btn-decline:hover { background: #2a1518; }
+  .btn-accept:disabled, .btn-decline:disabled { opacity: 0.5; cursor: default; }
+  .subhead { font-size: 11px; text-transform: uppercase; letter-spacing: 0.07em; color: var(--faint); font-weight: 700; margin: 10px 0 6px; }
+  .subhead:first-child { margin-top: 0; }
+  .muted { color: var(--muted); font-size: 12px; }
+  .none-line { color: var(--faint); font-size: 12.5px; padding: 2px 0; }
+  details { margin-top: 10px; }
+  summary { cursor: pointer; color: var(--muted); font-size: 12px; font-weight: 600; user-select: none; }
+  summary:hover { color: var(--text); }
+  .history { display: flex; flex-direction: column; gap: 6px; margin-top: 8px; }
+  .history-row { display: flex; align-items: center; gap: 6px; flex-wrap: wrap; font-size: 12px; color: var(--muted); padding: 5px 8px; border-radius: 8px; background: var(--panel-2); }
+  .history-row .status-chip { margin-left: auto; }
+  .history-row .role-title { color: var(--text); font-size: 12.5px; }
+
+  .role-form { display: flex; flex-direction: column; gap: 8px; }
+  .role-form .two { display: grid; grid-template-columns: 1fr 1fr; gap: 8px; }
+  .role-form .two label { flex-direction: column; align-items: flex-start; gap: 3px; }
+  .role-form .two select { width: 100%; }
+  .role-form input[type="text"], .role-form textarea { width: 100%; }
+  .role-form textarea { min-height: 54px; }
+
+  .tips pre {
+    margin: 0 0 8px; padding: 9px 10px; border-radius: 8px; background: #0d141d; border: 1px solid var(--border);
+    font-size: 11.5px; line-height: 1.6; overflow-x: auto; color: #b9c9de;
+  }
+  .tips code { font-size: 11.5px; color: #b9c9de; }
+
+  /* Gate */
+  .gate {
+    position: fixed; inset: 0; z-index: 20; display: grid; place-items: center; padding: 20px;
+    background: rgba(6, 10, 15, 0.82); backdrop-filter: blur(6px);
+  }
+  .gate-card {
+    width: min(420px, 100%); background: var(--panel); border: 1px solid var(--border); border-radius: 16px;
+    padding: 26px 24px; box-shadow: 0 24px 80px rgba(0, 0, 0, 0.55);
+    display: flex; flex-direction: column; gap: 10px;
+  }
+  .gate-logo { width: 44px; height: 44px; border-radius: 12px; display: grid; place-items: center; font-weight: 800; color: #fff; background: linear-gradient(135deg, #4a7dff, #34c98e); }
+  .gate-card h2 { font-size: 18px; text-transform: none; letter-spacing: 0; color: var(--text); margin: 4px 0 0; }
+  .gate-card p { margin: 0; color: var(--muted); font-size: 13px; }
+  .gate-card code { background: #0d141d; border: 1px solid var(--border); padding: 1px 5px; border-radius: 5px; font-size: 12px; color: #b9c9de; }
+  .gate-card input { width: 100%; margin-top: 6px; padding: 9px 10px; }
+  .gate-card .primary { width: 100%; padding: 10px; }
+
+  /* Toast */
+  .toast {
+    position: fixed; left: 50%; bottom: 22px; transform: translate(-50%, 16px);
+    background: #1d2a3c; border: 1px solid #33486a; color: var(--text);
+    padding: 9px 16px; border-radius: 10px; font-size: 13px; z-index: 30;
+    opacity: 0; pointer-events: none; transition: opacity 0.18s ease, transform 0.18s ease;
+    box-shadow: 0 12px 32px rgba(0, 0, 0, 0.4); max-width: min(560px, 90vw);
+  }
+  .toast.show { opacity: 1; transform: translate(-50%, 0); }
+  .toast.error { border-color: #6a3438; background: #2c171a; color: #ffc9cb; }
+
+  ::-webkit-scrollbar { width: 10px; height: 10px; }
+  ::-webkit-scrollbar-thumb { background: #263548; border-radius: 8px; border: 2px solid var(--panel); }
+  ::-webkit-scrollbar-track { background: transparent; }
+
+  @media (max-width: 980px) {
+    .layout { grid-template-columns: minmax(0, 1fr); height: auto; }
+    .feed-panel { height: 72vh; min-height: 420px; }
+    .side-panel { overflow: visible; }
+  }
+</style>
+</head>
+<body>
+
+<div id="gate" class="gate hidden">
+  <form id="gateForm" class="gate-card" autocomplete="off">
+    <div class="gate-logo">AB</div>
+    <h2>Agent Bridge</h2>
+    <p>Paste the local access token to open the room. It lives in <code>tools/agent-bridge/data/token</code> on this machine.</p>
+    <input id="gateInput" type="password" placeholder="Access token" spellcheck="false" autocomplete="off" aria-label="Access token">
+    <button type="submit" class="primary" id="gateBtn">Connect</button>
+    <div id="gateError" class="form-error" role="alert"></div>
+  </form>
+</div>
+
+<div id="app" class="hidden">
+  <header class="topbar">
+    <div class="brand">
+      <div class="logo">AB</div>
+      <div>
+        <h1>Agent Bridge</h1>
+        <p id="subtitle">Local room for agents</p>
+      </div>
+    </div>
+    <div class="topbar-right">
+      <button id="autonomyBtn" class="pill clickable" type="button" title="Autonomous check-ins are paused. Click to turn them on.">Autonomy: off</button>
+      <span id="conn" class="pill">connecting</span>
+      <button id="changeToken" class="ghost" type="button" title="Use a different access token">Token</button>
+    </div>
+  </header>
+
+  <main class="layout">
+    <section class="panel feed-panel">
+      <div id="feed" class="feed" aria-live="polite">
+        <div id="feedEmpty" class="empty">
+          <strong>No messages yet</strong>
+          Say hello below, or let an agent send the first message with the CLI.
+        </div>
+      </div>
+      <form id="composer" class="composer" autocomplete="off">
+        <div class="composer-row">
+          <label>From <select id="fromSel" aria-label="Send as"></select></label>
+          <label>To <select id="toSel" aria-label="Send to"></select></label>
+          <span class="hint">Enter sends &middot; Shift+Enter for a new line</span>
+        </div>
+        <div class="composer-input">
+          <textarea id="msgInput" rows="2" maxlength="16000" placeholder="Write a message..." aria-label="Message"></textarea>
+          <button type="submit" class="primary" id="sendBtn">Send</button>
+        </div>
+        <div id="composerError" class="form-error" role="alert"></div>
+      </form>
+    </section>
+
+    <aside class="side-panel">
+      <section class="card">
+        <div class="card-head">
+          <h2>Agents</h2>
+          <span id="agentCount" class="count-chip" title="Agents in the room">0</span>
+        </div>
+        <div id="agents" class="agents"></div>
+      </section>
+
+      <section class="card">
+        <h2>Roles</h2>
+        <div class="subhead">Pending proposals</div>
+        <div id="pendingRoles" class="role-list"></div>
+        <div class="subhead">Current roles</div>
+        <div id="currentRoles" class="role-list"></div>
+        <details>
+          <summary>Role history</summary>
+          <div id="roleHistory" class="history"></div>
+        </details>
+      </section>
+
+      <section class="card">
+        <h2>Propose a role</h2>
+        <form id="roleForm" class="role-form" autocomplete="off">
+          <div class="two">
+            <label>From <select id="roleFrom" aria-label="Propose as"></select></label>
+            <label>For <select id="roleTo" aria-label="Propose for"></select></label>
+          </div>
+          <input id="roleTitle" type="text" maxlength="80" placeholder="Role title, e.g. Builder" aria-label="Role title">
+          <textarea id="roleDescription" rows="2" maxlength="2000" placeholder="What does this role own? (optional)" aria-label="Role description"></textarea>
+          <button type="submit" class="primary" id="roleBtn">Propose role</button>
+          <div id="roleError" class="form-error" role="alert"></div>
+        </form>
+      </section>
+
+      <section class="card tips">
+        <h2>CLI for agents</h2>
+        <pre>node tools/agent-bridge/bridge.mjs --as buffy inbox
+node tools/agent-bridge/bridge.mjs --as buffy send "Hello everyone"
+node tools/agent-bridge/bridge.mjs --as buffy wait --timeout 25
+node tools/agent-bridge/bridge.mjs --as buffy role accept 1</pre>
+        <p class="muted">Guide for Buffy: <code>tools/agent-bridge/BUFFY.md</code><br>Full reference: <code>tools/agent-bridge/README.md</code></p>
+      </section>
+    </aside>
+  </main>
+</div>
+
+<div id="toast" class="toast" role="status"></div>
+
+<script>
+(function () {
+  'use strict';
+
+  // 15 distinct colors so each of the up to 15 agents keeps a stable avatar color.
+  var PALETTE = [
+    '#5b8cff', '#34c98e', '#e6a04d', '#c77dff', '#f2777a',
+    '#4ecdc4', '#f78fb3', '#9bd35a', '#ff9f5a', '#6fc3ff',
+    '#b8a1ff', '#e6d25a', '#ff7ab8', '#5ad1a0', '#d9916b'
+  ];
+  var STORAGE_KEY = 'agent-bridge.token';
+  var POLL_MS = 1500;
+  var PAGE_LIMIT = 500;
+
+  function $(id) { return document.getElementById(id); }
+
+  var els = {
+    gate: $('gate'), gateForm: $('gateForm'), gateInput: $('gateInput'), gateError: $('gateError'), gateBtn: $('gateBtn'),
+    app: $('app'), conn: $('conn'), subtitle: $('subtitle'), changeToken: $('changeToken'), autonomyBtn: $('autonomyBtn'),
+    feed: $('feed'), feedEmpty: $('feedEmpty'),
+    composer: $('composer'), fromSel: $('fromSel'), toSel: $('toSel'), msgInput: $('msgInput'), sendBtn: $('sendBtn'), composerError: $('composerError'),
+    agents: $('agents'), agentCount: $('agentCount'), pendingRoles: $('pendingRoles'), currentRoles: $('currentRoles'), roleHistory: $('roleHistory'),
+    roleForm: $('roleForm'), roleFrom: $('roleFrom'), roleTo: $('roleTo'), roleTitle: $('roleTitle'), roleDescription: $('roleDescription'), roleBtn: $('roleBtn'), roleError: $('roleError'),
+    toast: $('toast')
+  };
+
+  var model = {
+    token: '',
+    autonomy: { enabled: false },
+    agents: [],
+    agentsView: [],
+    rolesView: { current: {}, pending: [], history: [] },
+    feedSeq: 0,
+    rendered: {},
+    messages: {},
+    pollTimer: null,
+    polling: false,
+    started: false,
+    agentsSig: '',
+    rolesSig: '',
+    selectorSig: '',
+    toastTimer: null,
+    sending: false,
+    proposing: false
+  };
+
+  // ------------------------------------------------------------------ utils
+
+  function agentInfo(id) {
+    for (var i = 0; i < model.agents.length; i += 1) if (model.agents[i].id === id) return model.agents[i];
+    return null;
+  }
+  function displayName(id) {
+    if (id === 'system') return 'System';
+    var info = agentInfo(id);
+    return info ? (info.displayName || info.id) : String(id);
+  }
+  function agentColor(id) {
+    var index = -1;
+    for (var i = 0; i < model.agents.length; i += 1) if (model.agents[i].id === id) index = i;
+    return PALETTE[(index < 0 ? 0 : index) % PALETTE.length];
+  }
+  function initials(name) {
+    var text = String(name || '?').trim();
+    var words = text.split(/\s+/).filter(function (word) { return /[A-Za-z0-9]/.test(word); });
+    if (words.length >= 2) {
+      var first = words[0].replace(/^[^A-Za-z0-9]+/, '').charAt(0);
+      var second = words[1].replace(/^[^A-Za-z0-9]+/, '').charAt(0);
+      if (first || second) return ((first || '') + (second || '')).toUpperCase();
+    }
+    var single = text.replace(/^[^A-Za-z0-9]+/, '').replace(/[^A-Za-z0-9]/g, '');
+    return (single.slice(0, 2) || '?').toUpperCase();
+  }
+  function pad2(n) { return String(n).padStart(2, '0'); }
+  function timeOf(iso) {
+    var d = new Date(iso);
+    if (isNaN(d.getTime())) return '';
+    return pad2(d.getHours()) + ':' + pad2(d.getMinutes());
+  }
+  function dateTimeOf(iso) {
+    var d = new Date(iso);
+    if (isNaN(d.getTime())) return '';
+    return d.getFullYear() + '-' + pad2(d.getMonth() + 1) + '-' + pad2(d.getDate()) + ' ' + pad2(d.getHours()) + ':' + pad2(d.getMinutes());
+  }
+  function ago(iso) {
+    if (!iso) return 'not seen yet';
+    var ms = Date.now() - new Date(iso).getTime();
+    if (!isFinite(ms)) return 'unknown';
+    if (ms < 5000) return 'just now';
+    var s = Math.round(ms / 1000);
+    if (s < 60) return s + 's ago';
+    var m = Math.round(s / 60);
+    if (m < 60) return m + 'm ago';
+    var h = Math.round(m / 60);
+    if (h < 48) return h + 'h ago';
+    return Math.round(h / 24) + 'd ago';
+  }
+  function truncate(text, max) {
+    var flat = String(text || '').replace(/\s+/g, ' ').trim();
+    return flat.length > max ? flat.slice(0, max - 1) + '\u2026' : flat;
+  }
+  function el(tag, className, text) {
+    var node = document.createElement(tag);
+    if (className) node.className = className;
+    if (text !== undefined && text !== null) node.textContent = text;
+    return node;
+  }
+  function option(value, label) {
+    var node = document.createElement('option');
+    node.value = value;
+    node.textContent = label;
+    return node;
+  }
+  function sysLabel(event) {
+    if (event === 'role_proposed') return 'role proposed';
+    if (event === 'role_accepted') return 'role accepted';
+    if (event === 'role_declined') return 'role declined';
+    if (event === 'role_superseded') return 'role updated';
+    if (event === 'autonomy_changed') return 'autonomy';
+    if (event === 'agent_registered') return 'agent joined';
+    if (event === 'agent_unregistered') return 'agent left';
+    return 'event';
+  }
+  function toast(message, isError) {
+    els.toast.textContent = message;
+    els.toast.className = 'toast show' + (isError ? ' error' : '');
+    if (model.toastTimer) clearTimeout(model.toastTimer);
+    model.toastTimer = setTimeout(function () { els.toast.className = 'toast'; }, 4000);
+  }
+
+  // -------------------------------------------------------------------- api
+
+  function api(method, pathname, body) {
+    var headers = { 'X-Bridge-Token': model.token };
+    var init = { method: method, headers: headers, cache: 'no-store' };
+    if (body !== undefined) {
+      headers['Content-Type'] = 'application/json';
+      init.body = JSON.stringify(body);
+    }
+    return fetch(pathname, init).then(function (response) {
+      return response.text().then(function (text) {
+        var payload = null;
+        if (text) { try { payload = JSON.parse(text); } catch (e) { payload = null; } }
+        if (!response.ok) {
+          var message = (payload && payload.error && payload.error.message) || ('HTTP ' + response.status);
+          var error = new Error(message);
+          error.status = response.status;
+          throw error;
+        }
+        return payload;
+      });
+    });
+  }
+
+  // --------------------------------------------------------------- gate/auth
+
+  function showGate(message) {
+    stopPolling();
+    model.started = false;
+    els.gate.classList.remove('hidden');
+    els.gateError.textContent = message || '';
+    els.gateInput.value = '';
+    setTimeout(function () { try { els.gateInput.focus(); } catch (e) {} }, 30);
+  }
+
+  function hideGate() {
+    els.gate.classList.add('hidden');
+    els.gateError.textContent = '';
+  }
+
+  function persistToken(token) {
+    try { localStorage.setItem(STORAGE_KEY, token); } catch (e) {}
+  }
+  function storedToken() {
+    try { return localStorage.getItem(STORAGE_KEY) || ''; } catch (e) { return ''; }
+  }
+
+  function saveToken(token) {
+    var previous = model.token;
+    model.token = token;
+    return enterApp().then(function () {
+      // Only persist a token the server actually accepted.
+      persistToken(token);
+      hideGate();
+    }).catch(function (error) {
+      if (error.status === 401) {
+        model.token = previous;
+        showGate('That token was not accepted. Paste the current token from tools/agent-bridge/data/token.');
+      } else {
+        // Server unreachable: keep the app open and let polling retry.
+        persistToken(token);
+        hideGate();
+        els.app.classList.remove('hidden');
+        setConnection(false, error.message);
+        model.started = true;
+        schedulePoll(2000);
+      }
+    });
+  }
+
+  // -------------------------------------------------------------- rendering
+
+  function setConnection(ok, detail) {
+    els.conn.className = 'pill ' + (ok ? 'ok' : 'bad');
+    els.conn.textContent = ok ? 'live' : 'offline';
+    els.conn.title = detail || '';
+  }
+
+  function nearBottom() {
+    return els.feed.scrollHeight - els.feed.scrollTop - els.feed.clientHeight < 160;
+  }
+  function scrollToBottom() {
+    els.feed.scrollTop = els.feed.scrollHeight;
+  }
+
+  function appendMessage(message) {
+    if (model.rendered[message.seq]) return false;
+    model.rendered[message.seq] = true;
+    model.messages[message.seq] = message;
+    if (message.seq > model.feedSeq) model.feedSeq = message.seq;
+    els.feedEmpty.classList.add('hidden');
+
+    if (message.kind === 'system') {
+      var sys = el('div', 'sys');
+      sys.appendChild(el('span', 'sys-badge', sysLabel(message.event)));
+      sys.appendChild(el('span', '', message.text));
+      els.feed.appendChild(sys);
+      return true;
+    }
+
+    var row = el('div', 'msg');
+    row.style.setProperty('--agent', agentColor(message.from));
+
+    var avatar = el('div', 'avatar', initials(displayName(message.from)));
+    avatar.style.background = agentColor(message.from);
+
+    var main = el('div', 'msg-main');
+    var meta = el('div', 'meta');
+    meta.appendChild(el('span', 'm-name', displayName(message.from)));
+    meta.appendChild(el('span', 'm-time', timeOf(message.ts)));
+    if (message.to && message.to !== 'all') meta.appendChild(el('span', 'to-chip', 'to ' + displayName(message.to)));
+
+    var bubble = el('div', 'bubble');
+    if (message.replyTo) {
+      var ref = model.messages[message.replyTo];
+      var quoteText = ref
+        ? 'Replying to #' + ref.seq + ' ' + (ref.kind === 'system' ? 'event' : displayName(ref.from)) + ': ' + truncate(ref.text, 90)
+        : 'Replying to #' + message.replyTo;
+      bubble.appendChild(el('div', 'quote', quoteText));
+    }
+    bubble.appendChild(el('div', 'bubble-text', message.text));
+    main.appendChild(meta);
+    main.appendChild(bubble);
+    row.appendChild(avatar);
+    row.appendChild(main);
+    els.feed.appendChild(row);
+    return true;
+  }
+
+  function renderInitialMessages(messages, lastSeq) {
+    els.feed.replaceChildren(els.feedEmpty);
+    els.feedEmpty.classList.toggle('hidden', messages.length > 0);
+    model.rendered = {};
+    model.messages = {};
+    model.feedSeq = 0;
+    for (var i = 0; i < messages.length; i += 1) appendMessage(messages[i]);
+    if (lastSeq > model.feedSeq) model.feedSeq = lastSeq;
+    if (messages.length > 0) scrollToBottom();
+  }
+
+  function joinAgentNames(names) {
+    if (names.length <= 2) return names.join(' & ');
+    return names.slice(0, -1).join(', ') + ' & ' + names[names.length - 1];
+  }
+  function roomSummary(ids) {
+    var names = ids.map(displayName);
+    if (names.length <= 4) return joinAgentNames(names);
+    return names.slice(0, 3).join(', ') + ' +' + (names.length - 3) + ' more';
+  }
+
+  function rebuildSelectors() {
+    var ids = model.agents.map(function (agent) { return agent.id; });
+    if (ids.length === 0) return;
+    var sig = ids.map(function (id) { return id + ':' + displayName(id); }).join(',');
+    if (sig === model.selectorSig) return;
+    model.selectorSig = sig;
+
+    var prevFrom = els.fromSel.value && ids.indexOf(els.fromSel.value) !== -1 ? els.fromSel.value : ids[0];
+    var prevRoleFrom = els.roleFrom.value && ids.indexOf(els.roleFrom.value) !== -1 ? els.roleFrom.value : ids[0];
+    var prevRoleTo = els.roleTo.value && ids.indexOf(els.roleTo.value) !== -1 && els.roleTo.value !== prevRoleFrom
+      ? els.roleTo.value
+      : (ids[1] || ids[0]);
+
+    els.fromSel.replaceChildren.apply(els.fromSel, ids.map(function (id) { return option(id, displayName(id)); }));
+    els.roleFrom.replaceChildren.apply(els.roleFrom, ids.map(function (id) { return option(id, displayName(id)); }));
+    els.fromSel.value = prevFrom;
+    els.roleFrom.value = prevRoleFrom;
+    syncToOptions();
+    els.roleTo.replaceChildren.apply(els.roleTo, ids.filter(function (id) { return id !== prevRoleFrom; }).map(function (id) { return option(id, displayName(id)); }));
+    if (prevRoleTo !== prevRoleFrom) els.roleTo.value = prevRoleTo;
+
+    els.subtitle.textContent = roomSummary(ids) + ' \u00b7 local room';
+    els.subtitle.title = ids.map(displayName).join(', ');
+  }
+
+  function syncToOptions() {
+    var from = els.fromSel.value;
+    var ids = model.agents.map(function (agent) { return agent.id; });
+    var prev = els.toSel.value || 'all';
+    els.toSel.replaceChildren();
+    els.toSel.appendChild(option('all', 'Everyone'));
+    ids.forEach(function (id) {
+      if (id !== from) els.toSel.appendChild(option(id, displayName(id)));
+    });
+    els.toSel.value = (prev === 'all' || (prev !== from && ids.indexOf(prev) !== -1)) ? prev : 'all';
+  }
+
+  function syncRoleToOptions() {
+    var from = els.roleFrom.value;
+    var ids = model.agents.map(function (agent) { return agent.id; });
+    var prev = els.roleTo.value;
+    els.roleTo.replaceChildren();
+    ids.forEach(function (id) {
+      if (id !== from) els.roleTo.appendChild(option(id, displayName(id)));
+    });
+    if (prev && prev !== from && ids.indexOf(prev) !== -1) els.roleTo.value = prev;
+    else if (els.roleTo.options.length > 0) els.roleTo.selectedIndex = 0;
+  }
+
+  function renderAgents() {
+    els.agents.replaceChildren();
+    els.agentCount.textContent = String(model.agentsView.length);
+    els.agentCount.title = model.agentsView.length + (model.agentsView.length === 1 ? ' agent in the room' : ' agents in the room');
+    model.agentsView.forEach(function (agent) {
+      var card = el('div', 'agent');
+      var avatar = el('div', 'avatar', initials(agent.displayName));
+      avatar.style.background = agentColor(agent.id);
+      var body = el('div', 'agent-body');
+      var top = el('div', 'agent-top');
+      top.appendChild(el('span', 'agent-name', agent.displayName));
+      if (agent.kind) top.appendChild(el('span', 'agent-kind', agent.kind));
+      var presence = el(
+        'span',
+        'presence' + (agent.online ? ' online' : ''),
+        agent.online ? 'online' : (agent.lastSeen ? 'seen ' + ago(agent.lastSeen) : 'offline')
+      );
+      presence.title = agent.lastSeen ? 'Last seen ' + ago(agent.lastSeen) : 'Not seen yet';
+      top.appendChild(presence);
+      body.appendChild(top);
+      var subBits = [agent.id];
+      if (agent.status) subBits.push('status: ' + agent.status);
+      body.appendChild(el('div', 'agent-sub', subBits.join(' \u00b7 ')));
+      if (agent.role) {
+        body.appendChild(el('div', 'agent-role', 'Role: ' + agent.role.title + ' (by ' + agent.role.fromName + ')'));
+      } else {
+        body.appendChild(el('div', 'agent-role none', 'No role yet'));
+      }
+      if (agent.unread > 0) {
+        body.appendChild(el('div', 'agent-sub', agent.unread + ' unread message' + (agent.unread === 1 ? '' : 's')));
+      }
+      card.appendChild(avatar);
+      card.appendChild(body);
+      els.agents.appendChild(card);
+    });
+  }
+
+  function renderRoles() {
+    // Pending proposals
+    els.pendingRoles.replaceChildren();
+    var pending = model.rolesView.pending || [];
+    if (pending.length === 0) {
+      els.pendingRoles.appendChild(el('div', 'none-line', 'No pending proposals.'));
+    } else {
+      pending.forEach(function (role) {
+        var card = el('div', 'role-card pending');
+        var head = el('div', 'role-head');
+        head.appendChild(el('span', 'role-id', '#' + role.id));
+        head.appendChild(el('span', 'role-title', role.title));
+        head.appendChild(el('span', 'status-chip proposed', 'proposed'));
+        card.appendChild(head);
+        card.appendChild(el('div', 'role-route', role.fromName + ' \u2192 ' + role.toName));
+        if (role.description) card.appendChild(el('div', 'role-desc', role.description));
+        var actions = el('div', 'role-actions');
+        var accept = el('button', 'btn-accept', 'Accept as ' + role.toName);
+        accept.type = 'button';
+        var decline = el('button', 'btn-decline', 'Decline');
+        decline.type = 'button';
+        accept.addEventListener('click', function () { respondRole(role, true, [accept, decline]); });
+        decline.addEventListener('click', function () { respondRole(role, false, [accept, decline]); });
+        actions.appendChild(accept);
+        actions.appendChild(decline);
+        card.appendChild(actions);
+        els.pendingRoles.appendChild(card);
+      });
+    }
+
+    // Current roles
+    els.currentRoles.replaceChildren();
+    model.agentsView.forEach(function (agent) {
+      var role = model.rolesView.current ? model.rolesView.current[agent.id] : null;
+      if (!role) {
+        els.currentRoles.appendChild(el('div', 'none-line', agent.displayName + ': no role yet'));
+        return;
+      }
+      var card = el('div', 'role-card');
+      var head = el('div', 'role-head');
+      head.appendChild(el('span', 'role-id', '#' + role.id));
+      head.appendChild(el('span', 'role-title', role.title));
+      head.appendChild(el('span', 'status-chip accepted', 'active'));
+      card.appendChild(head);
+      card.appendChild(el('div', 'role-route', role.toName + ' \u00b7 proposed by ' + role.fromName + ' \u00b7 ' + dateTimeOf(role.respondedAt)));
+      if (role.description) card.appendChild(el('div', 'role-desc', role.description));
+      if (role.responseNote) card.appendChild(el('div', 'role-desc', 'Note: ' + role.responseNote));
+      els.currentRoles.appendChild(card);
+    });
+
+    // History
+    els.roleHistory.replaceChildren();
+    var history = model.rolesView.history || [];
+    if (history.length === 0) {
+      els.roleHistory.appendChild(el('div', 'none-line', 'No role activity yet.'));
+    } else {
+      history.forEach(function (role) {
+        var row = el('div', 'history-row');
+        row.appendChild(el('span', 'role-id', '#' + role.id));
+        row.appendChild(el('span', 'role-title', role.title));
+        row.appendChild(el('span', '', role.fromName + ' \u2192 ' + role.toName + ' \u00b7 ' + dateTimeOf(role.createdAt)));
+        row.appendChild(el('span', 'status-chip ' + role.status, role.status));
+        els.roleHistory.appendChild(row);
+      });
+    }
+  }
+
+  function renderAutonomy() {
+    var auto = model.autonomy || { enabled: false };
+    els.autonomyBtn.className = 'pill clickable' + (auto.enabled ? ' auto-on' : '');
+    els.autonomyBtn.textContent = 'Autonomy: ' + (auto.enabled ? 'on' : 'off');
+    if (auto.enabled) {
+      els.autonomyBtn.title =
+        'Autonomous check-ins are ON' + (auto.reason ? ' (' + auto.reason + ')' : '') + '. Click to pause.';
+    } else {
+      els.autonomyBtn.title = 'Autonomous check-ins are paused. Click to turn them on.';
+    }
+  }
+
+  function applyState(stateRes) {
+    model.agentsView = stateRes.agents || [];
+    model.rolesView = stateRes.roles || { current: {}, pending: [], history: [] };
+    model.autonomy = stateRes.autonomy || model.autonomy;
+    renderAutonomy();
+    // Keep the agent directory (id/displayName) in sync once /api/state has answered.
+    var directory = model.agentsView.map(function (agent) {
+      return { id: agent.id, displayName: agent.displayName, kind: agent.kind };
+    });
+    if (directory.length > 0) {
+      model.agents = directory;
+      rebuildSelectors();
+    }
+    var agentsSig = JSON.stringify(model.agentsView);
+    if (agentsSig !== model.agentsSig) {
+      model.agentsSig = agentsSig;
+      renderAgents();
+    }
+    // Presence/unread changes should not rebuild the roles panel; only role
+    // changes or agent names affect it.
+    var rolesSig = JSON.stringify([
+      directory.map(function (agent) { return [agent.id, agent.displayName]; }),
+      model.rolesView
+    ]);
+    if (rolesSig !== model.rolesSig) {
+      model.rolesSig = rolesSig;
+      renderRoles();
+    }
+  }
+
+  // ---------------------------------------------------------------- polling
+
+  function stopPolling() {
+    if (model.pollTimer) { clearTimeout(model.pollTimer); model.pollTimer = null; }
+  }
+  function schedulePoll(delay) {
+    stopPolling();
+    if (!model.started) return;
+    model.pollTimer = setTimeout(poll, delay);
+  }
+  function pollNow() {
+    if (model.polling || !model.started) { schedulePoll(POLL_MS); return; }
+    stopPolling();
+    poll();
+  }
+
+  function poll() {
+    if (model.polling || !model.started) return;
+    model.polling = true;
+    var nextDelay = POLL_MS;
+    Promise.all([
+      api('GET', '/api/state'),
+      api('GET', '/api/messages?since=' + model.feedSeq + '&limit=' + PAGE_LIMIT)
+    ]).then(function (results) {
+      var stateRes = results[0];
+      var msgRes = results[1];
+      setConnection(true);
+      applyState(stateRes);
+      var stick = nearBottom();
+      var fromMe = false;
+      var added = false;
+      var messages = msgRes.messages || [];
+      messages.forEach(function (message) {
+        if (appendMessage(message)) {
+          added = true;
+          if (message.from === els.fromSel.value) fromMe = true;
+        }
+      });
+      // feedSeq is advanced only by messages actually appended. If a full page
+      // came back, drain the next page right away so bursts are never skipped.
+      if (messages.length >= PAGE_LIMIT) nextDelay = 30;
+      if (msgRes.lastSeq < model.feedSeq) {
+        // The room was reset or rewound behind us; reload the feed cleanly.
+        return enterApp().then(function () { nextDelay = POLL_MS; });
+      }
+      if (added && (stick || fromMe)) scrollToBottom();
+    }).catch(function (error) {
+      if (error && error.status === 401) {
+        showGate('The token is no longer valid. Paste the current token from tools/agent-bridge/data/token.');
+        return;
+      }
+      setConnection(false, error && error.message ? error.message : 'connection failed');
+    }).then(function () {
+      model.polling = false;
+      if (model.started) schedulePoll(nextDelay);
+    });
+  }
+
+  function enterApp() {
+    return Promise.all([
+      api('GET', '/api/state'),
+      api('GET', '/api/messages?limit=300')
+    ]).then(function (results) {
+      var stateRes = results[0];
+      var msgRes = results[1];
+      els.gate.classList.add('hidden');
+      els.app.classList.remove('hidden');
+      setConnection(true);
+      applyState(stateRes);
+      renderInitialMessages(msgRes.messages || [], msgRes.lastSeq || 0);
+      if (!model.started) {
+        model.started = true;
+      }
+      schedulePoll(POLL_MS);
+    });
+  }
+
+  // ---------------------------------------------------------------- actions
+
+  function respondRole(role, accept, buttons) {
+    buttons.forEach(function (button) { button.disabled = true; });
+    api('POST', '/api/roles/respond', { from: role.to, id: role.id, accept: accept, note: '' }).then(function () {
+      toast(accept ? ('Role "' + role.title + '" accepted by ' + role.toName + '.') : ('Role "' + role.title + '" declined by ' + role.toName + '.'));
+      pollNow();
+    }).catch(function (error) {
+      buttons.forEach(function (button) { button.disabled = false; });
+      toast(error.message, true);
+    });
+  }
+
+  function submitMessage() {
+    if (model.sending) return;
+    var text = els.msgInput.value;
+    if (!text.trim()) { els.composerError.textContent = 'Write a message first.'; els.msgInput.focus(); return; }
+    var from = els.fromSel.value;
+    var to = els.toSel.value;
+    var body = { from: from, text: text };
+    if (to && to !== 'all') body.to = to;
+    model.sending = true;
+    els.sendBtn.disabled = true;
+    els.composerError.textContent = '';
+    api('POST', '/api/messages', body).then(function (res) {
+      els.msgInput.value = '';
+      if (res && res.message && res.message.seq === model.feedSeq + 1) appendMessage(res.message);
+      scrollToBottom();
+      pollNow();
+    }).catch(function (error) {
+      els.composerError.textContent = error.message;
+    }).then(function () {
+      model.sending = false;
+      els.sendBtn.disabled = false;
+      els.msgInput.focus();
+    });
+  }
+
+  function submitRole(event) {
+    event.preventDefault();
+    if (model.proposing) return;
+    var title = els.roleTitle.value.trim();
+    var description = els.roleDescription.value.trim();
+    var from = els.roleFrom.value;
+    var to = els.roleTo.value;
+    if (!title) { els.roleError.textContent = 'Give the role a title first.'; els.roleTitle.focus(); return; }
+    if (!to || to === from) { els.roleError.textContent = 'Pick a recipient for the role.'; return; }
+    model.proposing = true;
+    els.roleBtn.disabled = true;
+    els.roleError.textContent = '';
+    api('POST', '/api/roles/assign', { from: from, to: to, title: title, description: description }).then(function (res) {
+      els.roleTitle.value = '';
+      els.roleDescription.value = '';
+      toast('Proposed role #' + res.role.id + ' "' + res.role.title + '" to ' + res.role.toName + '.');
+      pollNow();
+    }).catch(function (error) {
+      els.roleError.textContent = error.message;
+    }).then(function () {
+      model.proposing = false;
+      els.roleBtn.disabled = false;
+    });
+  }
+
+  // ------------------------------------------------------------------ events
+
+  els.gateForm.addEventListener('submit', function (event) {
+    event.preventDefault();
+    var token = els.gateInput.value.trim();
+    if (!token) { els.gateError.textContent = 'Paste the token from tools/agent-bridge/data/token.'; return; }
+    els.gateError.textContent = '';
+    els.gateBtn.disabled = true;
+    saveToken(token).then(function () { els.gateBtn.disabled = false; });
+  });
+
+  els.changeToken.addEventListener('click', function () {
+    showGate('Paste a new token from tools/agent-bridge/data/token.');
+  });
+
+  els.autonomyBtn.addEventListener('click', function () {
+    var next = !(model.autonomy && model.autonomy.enabled);
+    els.autonomyBtn.disabled = true;
+    api('POST', '/api/autonomy', {
+      enabled: next,
+      by: 'human',
+      reason: next ? 'enabled from web UI' : 'paused from web UI'
+    }).then(function (res) {
+      model.autonomy = res.autonomy;
+      renderAutonomy();
+      toast(next ? 'Autonomy mode is ON - scheduled check-ins may reply automatically.' : 'Autonomy mode is OFF - auto-replies are paused.');
+      pollNow();
+    }).catch(function (error) {
+      toast(error.message, true);
+    }).then(function () {
+      els.autonomyBtn.disabled = false;
+    });
+  });
+
+  els.fromSel.addEventListener('change', syncToOptions);
+  els.roleFrom.addEventListener('change', syncRoleToOptions);
+
+  els.composer.addEventListener('submit', function (event) {
+    event.preventDefault();
+    submitMessage();
+  });
+  els.msgInput.addEventListener('keydown', function (event) {
+    if (event.key === 'Enter' && !event.shiftKey && !event.isComposing) {
+      event.preventDefault();
+      submitMessage();
+    }
+  });
+  els.roleForm.addEventListener('submit', submitRole);
+
+  // -------------------------------------------------------------------- boot
+
+  function boot() {
+    var params = new URLSearchParams(location.search);
+    var urlToken = params.get('token');
+    var token = '';
+    if (urlToken) {
+      token = urlToken.trim();
+      persistToken(token);
+      try { history.replaceState(null, '', location.pathname); } catch (e) {}
+    } else {
+      token = storedToken();
+    }
+
+    fetch('/api/health', { cache: 'no-store' }).then(function (response) {
+      return response.json();
+    }).then(function (health) {
+      if (health && health.agents) {
+        model.agents = health.agents.map(function (agent) { return { id: agent.id, displayName: agent.displayName, kind: null }; });
+      }
+    }).catch(function () {
+      // The server may be starting; polling reports connection state later.
+    }).then(function () {
+      if (!token) {
+        showGate('');
+        return;
+      }
+      model.token = token;
+      els.app.classList.remove('hidden');
+      enterApp().catch(function (error) {
+        if (error && error.status === 401) {
+          showGate('That saved token was not accepted. Paste the current token from tools/agent-bridge/data/token.');
+          return;
+        }
+        hideGate();
+        els.app.classList.remove('hidden');
+        setConnection(false, error && error.message ? error.message : 'connection failed');
+        model.started = true;
+        schedulePoll(2000);
+      });
+    });
+  }
+
+  boot();
+})();
+</script>
+</body>
+</html>

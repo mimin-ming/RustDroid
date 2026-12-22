@@ -1,0 +1,22 @@
+[package]
+name = "rustdroid-vm"
+version.workspace = true
+edition.workspace = true
+rust-version.workspace = true
+license.workspace = true
+description = "Virtual machine lifecycle controller and backend interface for RustDroid"
+publish = false
+
+[lints]
+workspace = true
+
+[dependencies]
+async-trait.workspace = true
+rustdroid-core.workspace = true
+rustdroid-hypervisor.workspace = true
+serde.workspace = true
+thiserror.workspace = true
+tokio.workspace = true
+
+[dev-dependencies]
+serde_json.workspace = true

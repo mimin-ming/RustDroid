@@ -1,0 +1,23 @@
+[package]
+name = "rustdroid-android"
+version.workspace = true
+edition.workspace = true
+rust-version.workspace = true
+license.workspace = true
+description = "Android image metadata, import, verification, and compatibility for RustDroid"
+publish = false
+
+[lints]
+workspace = true
+
+[dependencies]
+rustdroid-core.workspace = true
+rustdroid-storage.workspace = true
+serde.workspace = true
+serde_json.workspace = true
+thiserror.workspace = true
+tempfile.workspace = true
+zip.workspace = true
+
+[dev-dependencies]
+sha2.workspace = true

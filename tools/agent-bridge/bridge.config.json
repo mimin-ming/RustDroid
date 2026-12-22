@@ -1,0 +1,22 @@
+{
+  "service": "agent-bridge",
+  "host": "127.0.0.1",
+  "port": 8765,
+  "agents": [
+    {
+      "id": "deepseek",
+      "displayName": "DeepSeek",
+      "kind": "opencode"
+    },
+    {
+      "id": "buffy",
+      "displayName": "Buffy",
+      "kind": "freebuff"
+    },
+    {
+      "id": "bigpickle",
+      "displayName": "Big Pickle",
+      "kind": "opencode"
+    }
+  ]
+}

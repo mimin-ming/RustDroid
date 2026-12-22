@@ -1,0 +1,79 @@
+[workspace]
+resolver = "3"
+members = [
+    "apps/cli",
+    "crates/rustdroid-core",
+    "crates/rustdroid-hypervisor",
+    "crates/rustdroid-platform",
+    "crates/rustdroid-qemu",
+    "crates/rustdroid-vm",
+    "crates/rustdroid-storage",
+    "crates/rustdroid-android",
+    "crates/rustdroid-device",
+]
+
+[workspace.package]
+version = "0.1.0"
+edition = "2024"
+rust-version = "1.85"
+license = "MIT"
+
+[workspace.dependencies]
+anyhow = "=1.0.105"
+async-trait = "=0.1.92"
+clap = { version = "=4.6.10", features = ["derive"] }
+libc = "=0.2.191"
+rustdroid-core = { path = "crates/rustdroid-core" }
+rustdroid-hypervisor = { path = "crates/rustdroid-hypervisor" }
+rustdroid-platform = { path = "crates/rustdroid-platform" }
+rustdroid-vm = { path = "crates/rustdroid-vm" }
+rustdroid-storage = { path = "crates/rustdroid-storage" }
+rustdroid-android = { path = "crates/rustdroid-android" }
+rustdroid-device = { path = "crates/rustdroid-device" }
+serde = { version = "=1.0.230", features = ["derive"] }
+serde_json = "=1.0.157"
+sha2 = "=0.10.9"
+tempfile = "=3.27.0"
+thiserror = "=2.0.21"
+tokio = { version = "=1.54.2", features = [
+    "io-util",
+    "macros",
+    "net",
+    "process",
+    "rt-multi-thread",
+    "sync",
+    "time",
+] }
+toml = "=1.2.3"
+tracing = "=0.1.45"
+tracing-appender = "=0.2.6"
+tracing-subscriber = { version = "=0.3.24", default-features = false, features = [
+    "ansi",
+    "fmt",
+    "json",
+    "std",
+] }
+zip = { version = "=0.6.6", default-features = false, features = ["deflate"] }
+windows-sys = { version = "=0.101.0", features = [
+    "Win32_Foundation",
+    "Win32_Security",
+    "Win32_System_JobObjects",
+    "Win32_System_LibraryLoader",
+    "Win32_System_Threading",
+    "Win32_System_IO",
+    "Win32_Storage",
+    "Win32_Storage_FileSystem",
+] }
+
+[workspace.lints.rust]
+missing_docs = "warn"
+rust_2018_idioms = { level = "warn", priority = -1 }
+unreachable_pub = "warn"
+unsafe_code = "deny"
+
+[workspace.lints.clippy]
+all = { level = "warn", priority = -1 }
+
+[profile.release]
+codegen-units = 1
+lto = "thin"

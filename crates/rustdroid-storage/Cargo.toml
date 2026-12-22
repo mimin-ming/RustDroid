@@ -1,0 +1,20 @@
+[package]
+name = "rustdroid-storage"
+version.workspace = true
+edition.workspace = true
+rust-version.workspace = true
+license.workspace = true
+description = "Managed storage paths, atomic publishing, and integrity checks for RustDroid"
+publish = false
+
+[lints]
+workspace = true
+
+[dependencies]
+rustdroid-platform.workspace = true
+serde.workspace = true
+sha2.workspace = true
+thiserror.workspace = true
+
+[dev-dependencies]
+tempfile.workspace = true

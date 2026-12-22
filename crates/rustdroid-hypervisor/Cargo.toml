@@ -1,0 +1,20 @@
+[package]
+name = "rustdroid-hypervisor"
+version.workspace = true
+edition.workspace = true
+rust-version.workspace = true
+license.workspace = true
+description = "Platform-independent virtualization capability policy for RustDroid"
+publish = false
+
+[lints]
+workspace = true
+
+[dependencies]
+rustdroid-core.workspace = true
+rustdroid-platform.workspace = true
+serde.workspace = true
+thiserror.workspace = true
+
+[dev-dependencies]
+serde_json.workspace = true

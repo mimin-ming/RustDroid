@@ -1,0 +1,16 @@
+# RustDroid core configuration (M1).
+# This file documents the settings implemented by rustdroid-core.
+
+[logging]
+# Supported levels: trace, debug, info, warn, error.
+level = "info"
+# Supported formats: pretty, compact, json.
+format = "pretty"
+# Terminal color for standard-error output. File output is never colored.
+ansi = true
+
+[logging.destination]
+type = "stderr"
+# To write to a file instead, replace the block above with:
+# type = "file"
+# path = "logs/rustdroid.log"
