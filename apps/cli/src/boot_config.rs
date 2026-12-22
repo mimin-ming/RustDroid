@@ -55,16 +55,16 @@ fn default_machine_for_arch(arch: CpuArchitecture) -> Option<String> {
 fn default_android_cmdline(arch: CpuArchitecture, with_console: bool) -> &'static str {
     match (arch, with_console) {
         (CpuArchitecture::X86_64, true) => {
-            "console=ttyS0,115200n8 earlycon=uart8250,io,0x3f8 printk.devkmsg=on androidboot.hardware=ranchu qemu=1 androidboot.console=ttyS0 androidboot.boot_devices=pci0000:00/0000:00:01.0 androidboot.force_normal_boot=1"
+            "console=ttyS0,115200n8 earlycon=uart8250,io,0x3f8 printk.devkmsg=on androidboot.hardware=ranchu qemu=1 androidboot.console=ttyS0 androidboot.boot_devices=pci0000:00/0000:00:01.0 androidboot.force_normal_boot=1 androidboot.selinux=permissive enforcing=0"
         }
         (CpuArchitecture::X86_64, false) => {
-            "printk.devkmsg=on androidboot.hardware=ranchu qemu=1 androidboot.console=ttyS0 androidboot.boot_devices=pci0000:00/0000:00:01.0 androidboot.force_normal_boot=1"
+            "printk.devkmsg=on androidboot.hardware=ranchu qemu=1 androidboot.console=ttyS0 androidboot.boot_devices=pci0000:00/0000:00:01.0 androidboot.force_normal_boot=1 androidboot.selinux=permissive enforcing=0"
         }
         (CpuArchitecture::Aarch64, true) => {
-            "console=ttyAMA0,115200n8 earlycon=pl011,0x9000000 printk.devkmsg=on androidboot.hardware=ranchu qemu=1 androidboot.console=ttyAMA0 androidboot.boot_devices=pci0000:00/0000:00:01.0 androidboot.force_normal_boot=1"
+            "console=ttyAMA0,115200n8 earlycon=pl011,0x9000000 printk.devkmsg=on androidboot.hardware=ranchu qemu=1 androidboot.console=ttyAMA0 androidboot.boot_devices=pci0000:00/0000:00:01.0 androidboot.force_normal_boot=1 androidboot.selinux=permissive enforcing=0"
         }
         (CpuArchitecture::Aarch64, false) => {
-            "printk.devkmsg=on androidboot.hardware=ranchu qemu=1 androidboot.console=ttyAMA0 androidboot.boot_devices=pci0000:00/0000:00:01.0 androidboot.force_normal_boot=1"
+            "printk.devkmsg=on androidboot.hardware=ranchu qemu=1 androidboot.console=ttyAMA0 androidboot.boot_devices=pci0000:00/0000:00:01.0 androidboot.force_normal_boot=1 androidboot.selinux=permissive enforcing=0"
         }
     }
 }
