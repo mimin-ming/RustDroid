@@ -74,7 +74,7 @@ fn maps_image_to_config_and_creates_overlay() {
     assert_eq!(
         config.kernel_cmdline.as_deref(),
         Some(
-            "printk.devkmsg=on androidboot.hardware=ranchu qemu=1 androidboot.console=ttyS0 androidboot.boot_devices=pci0000:00/0000:00:01.0 androidboot.force_normal_boot=1 androidboot.selinux=permissive enforcing=0"
+            "printk.devkmsg=on androidboot.hardware=ranchu qemu=1 androidboot.console=ttyS0 androidboot.boot_devices=pci0000:00/0000:00:01.0 androidboot.force_normal_boot=1 androidboot.selinux=permissive selinux=0 security=none"
         )
     );
     assert_eq!(config.drives[0].pci_address, Some(1));
@@ -149,7 +149,7 @@ fn console_log_sets_serial_log_and_default_cmdline() {
     assert_eq!(
         config.kernel_cmdline.as_deref(),
         Some(
-            "console=ttyS0,115200n8 earlycon=uart8250,io,0x3f8 printk.devkmsg=on androidboot.hardware=ranchu qemu=1 androidboot.console=ttyS0 androidboot.boot_devices=pci0000:00/0000:00:01.0 androidboot.force_normal_boot=1 androidboot.selinux=permissive enforcing=0"
+            "console=ttyS0,115200n8 earlycon=uart8250,io,0x3f8 printk.devkmsg=on androidboot.hardware=ranchu qemu=1 androidboot.console=ttyS0 androidboot.boot_devices=pci0000:00/0000:00:01.0 androidboot.force_normal_boot=1 androidboot.selinux=permissive selinux=0 security=none"
         )
     );
     assert!(config.cpu.is_none());
@@ -204,7 +204,7 @@ fn aarch64_uses_virt_console_and_cpu_model() {
     assert_eq!(
         config.kernel_cmdline.as_deref(),
         Some(
-            "console=ttyAMA0,115200n8 earlycon=pl011,0x9000000 printk.devkmsg=on androidboot.hardware=ranchu qemu=1 androidboot.console=ttyAMA0 androidboot.boot_devices=pci0000:00/0000:00:01.0 androidboot.force_normal_boot=1 androidboot.selinux=permissive enforcing=0"
+            "console=ttyAMA0,115200n8 earlycon=pl011,0x9000000 printk.devkmsg=on androidboot.hardware=ranchu qemu=1 androidboot.console=ttyAMA0 androidboot.boot_devices=pci0000:00/0000:00:01.0 androidboot.force_normal_boot=1 androidboot.selinux=permissive selinux=0 security=none"
         )
     );
     assert_eq!(config.cpu.as_deref(), Some("max"));
